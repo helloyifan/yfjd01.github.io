@@ -39,7 +39,7 @@
     - Straighten wheels
 
 ### Uphill
-- Uphill (turn wheel left)
+- Uphill (turn wheel left)fdghgd rgdg fd
 - Uphill no curb (right)
 
 ### Downhill
@@ -48,6 +48,6 @@
 ## Roadside pull over,
 - Signal
 - Mirror, Check right side blind spot
-- Get close and park
+- Get close and park dsfsd fsd
 - Uphill downhill
 - Hand brake
