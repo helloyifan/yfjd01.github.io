@@ -14,6 +14,8 @@ class Converter
     def walk(path)
       Dir.foreach(path) do |child|
         next if child.start_with?("..")
+        # This folder is a standalone interactive page; leave its index.html intact.
+        next if path == "." && child == "sound-loop"
         full_path = File.join(path, child)
         if File.directory?(full_path)
           write_index_page(full_path)
