@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111116">
+  <title>Sound Loop Club</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; color: #f8f7fb; background: radial-gradient(ellipse at 50% 20%, #252133 0, #111116 58%); }
+    main { width: min(100%, 560px); text-align: center; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #ffffff20; border-radius: 999px; color: #c9c4d6; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #a78bfa; box-shadow: 0 0 12px #a78bfa; }
+    h1 { margin: 24px 0 10px; font-size: clamp(40px, 10vw, 64px); line-height: .98; letter-spacing: -.065em; }
+    .intro { margin: 0; color: #aaa5b7; font-size: 15px; }
+    .visualizer { height: 74px; margin: 25px auto 26px; display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .bar { width: 7px; height: 18px; border-radius: 8px; background: linear-gradient(#c4b5fd,#8b5cf6); opacity: .65; transform-origin: center; }
+    .playing .bar { animation: bounce .7s ease-in-out infinite alternate; opacity: 1; }
+    .bar:nth-child(3n) { animation-duration: .52s; }.bar:nth-child(3n + 1) { animation-duration: .82s; }.bar:nth-child(4n) { animation-delay: -.4s; }
+    @keyframes bounce { from { transform: scaleY(.45); } to { transform: scaleY(var(--peak, 3.5)); } }
+    .sounds { display: grid; gap: 12px; text-align: left; }
+    .sound-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 17px; border: 1px solid #ffffff16; border-radius: 18px; background: #ffffff08; }
+    .sound-card h2 { margin: 0 0 4px; font-size: 16px; letter-spacing: -.02em; }
+    .sound-card p { margin: 0; color: #aaa5b7; font-size: 13px; }
+    button { flex: 0 0 auto; border: 0; border-radius: 12px; padding: 12px 16px; color: #17131f; background: #c4b5fd; font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; box-shadow: 0 8px 35px #8b5cf633; transition: transform .15s, background .15s; }
+    button:hover { transform: translateY(-2px); background: #d2c7ff; }
+    button:active { transform: translateY(0); }
+    button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    #status { min-height: 22px; margin-top: 16px; font-size: 13px; color: #aaa5b7; }
+    #yt-player { width: 100%; aspect-ratio: 16 / 9; margin-top: 14px; overflow: hidden; border-radius: 14px; }
+    #yt-player iframe { width: 100%; height: 100%; }
+    footer { margin-top: 28px; color: #716c7c; font-size: 12px; line-height: 1.8; }
+    footer a { color: #a89bc9; }
+    @media (max-width: 430px) { .sound-card { align-items: flex-start; flex-direction: column; } button { width: 100%; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main id="player">
+    <div class="badge"><span class="dot"></span><span id="loopLabel">pick your loop</span></div>
+    <h1>Sound Loop Club</h1>
+    <p class="intro">Choose a sound. Let it ride.</p>
+    <div class="visualizer" aria-hidden="true"></div>
+    <section class="sounds" aria-label="Looping sounds">
+      <article class="sound-card">
+        <div><h2>Huss Huss Huss</h2><p>The meme breathing sound</p></div>
+        <button id="huss-button" type="button" aria-pressed="false">▶ Start loop</button>
+      </article>
+      <article class="sound-card">
+        <div><h2>Bus to Chinatown</h2><p>“Ho Hey” — The Lumineers</p></div>
+        <button id="hohey-button" type="button" aria-pressed="false">▶ Start loop</button>
+      </article>
+      <article class="sound-card">
+        <div><h2>真牛逼 · zhēn niú bī</h2><p>Your recorded “Gen Niu Bi” take</p></div>
+        <button id="niubi-button" type="button" aria-pressed="false">▶ Start loop</button>
+      </article>
+    </section>
+    <div id="status" role="status" aria-live="polite">Press a button to start a loop.</div>
+    <audio id="huss-audio" loop preload="auto" src="https://www.ohmysounds.com/download/625/"></audio>
+    <audio id="niubi-audio" loop preload="auto" src="GenNiuBi.wav"></audio>
+    <div id="yt-player" aria-label="Ho Hey song clip"></div>
+    <footer>
+      Huss sound: <a href="https://www.ohmysounds.com/en/instant/huss-huss-huss/" target="_blank" rel="noopener noreferrer">OhMySounds</a><br>
+      “Gen Niu Bi” clip: your recording, GenNiuBi.wav
+    </footer>
+  </main>
+  <script>
+    const root = document.querySelector('#player');
+    const status = document.querySelector('#status');
+    const label = document.querySelector('#loopLabel');
+    const buttons = {
+      huss: document.querySelector('#huss-button'),
+      hohey: document.querySelector('#hohey-button'),
+      niubi: document.querySelector('#niubi-button')
+    };
+    let active = null;
+    let youtubePlayer = null;
+    let youtubeReady = false;
+    const hussAudio = document.querySelector('#huss-audio');
+    const niubiAudio = document.querySelector('#niubi-audio');
+
+    for (let i = 0; i < 27; i++) {
+      const bar = document.createElement('span');
+      bar.className = 'bar';
+      bar.style.setProperty('--peak', `${1.8 + Math.random() * 4.2}`);
+      document.querySelector('.visualizer').append(bar);
+    }
+    function setActive(name, message) {
+      active = name;
+      Object.entries(buttons).forEach(([key, button]) => {
+        const playing = key === name;
+        button.setAttribute('aria-pressed', String(playing));
+        button.textContent = playing ? 'Ⅱ Stop loop' : '▶ Start loop';
+      });
+      root.classList.toggle('playing', Boolean(name));
+      label.textContent = name ? 'looping forever' : 'pick your loop';
+      status.textContent = message;
+    }
+    function stopAll() {
+      hussAudio.pause();
+      hussAudio.currentTime = 0;
+      niubiAudio.pause();
+      niubiAudio.currentTime = 0;
+      if (youtubePlayer && youtubeReady) youtubePlayer.stopVideo();
+      setActive(null, 'Press a button to start a loop.');
+    }
+    buttons.huss.addEventListener('click', async () => {
+      if (active === 'huss') return stopAll();
+      stopAll();
+      try { await hussAudio.play(); setActive('huss', 'Huss. Huss. Huss. (on repeat)'); }
+      catch { status.textContent = 'Could not load that sound. Check your connection and try again.'; }
+    });
+    hussAudio.addEventListener('error', () => {
+      if (active === 'huss') setActive(null, 'Could not load the Huss sound. Check your connection.');
+    });
+    buttons.hohey.addEventListener('click', () => {
+      if (active === 'hohey') return stopAll();
+      stopAll();
+      if (!youtubeReady) {
+        status.textContent = 'The song player is still loading. Try again in a moment.';
+        return;
+      }
+      youtubePlayer.loadVideoById({ videoId: 'zvCBSSwgtg4', startSeconds: 80.5, endSeconds: 100 });
+      setActive('hohey', 'Playing the Chinatown line on repeat.');
+    });
+    buttons.niubi.addEventListener('click', async () => {
+      if (active === 'niubi') return stopAll();
+      stopAll();
+      try {
+        await niubiAudio.play();
+        setActive('niubi', 'Playing your “Gen Niu Bi” recording on repeat.');
+      } catch {
+        status.textContent = 'Could not load GenNiuBi.wav. Keep it beside index.html and try again.';
+      }
+    });
+    niubiAudio.addEventListener('error', () => {
+      if (active === 'niubi') setActive(null, 'Could not load GenNiuBi.wav.');
+    });
+    hussAudio.addEventListener('play', () => { if (active !== 'huss') setActive('huss', 'Huss. Huss. Huss. (on repeat)'); });
+
+    window.onYouTubeIframeAPIReady = function () {
+      youtubePlayer = new YT.Player('yt-player', {
+        width: '560', height: '315', videoId: 'zvCBSSwgtg4',
+        playerVars: { autoplay: 0, controls: 0, loop: 1, playlist: 'zvCBSSwgtg4', playsinline: 1, origin: window.location.origin },
+        events: { onReady: () => { youtubeReady = true; }, onStateChange: event => {
+          if (event.data === YT.PlayerState.ENDED && active === 'hohey') youtubePlayer.loadVideoById({ videoId: 'zvCBSSwgtg4', startSeconds: 80.5, endSeconds: 100 });
+          if (event.data === YT.PlayerState.PLAYING && active !== 'hohey') setActive('hohey', 'Playing the Chinatown line on repeat.');
+        }}
+      });
+    };
+    const ytScript = document.createElement('script');
+    ytScript.src = 'https://www.youtube.com/iframe_api';
+    document.head.append(ytScript);
+  </script>
+</body>
+</html>
