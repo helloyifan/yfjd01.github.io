@@ -14,6 +14,8 @@ class Converter
     def walk(path)
       Dir.foreach(path) do |child|
         next if child.start_with?("..")
+        # Preserve the standalone BabyTracker app when generating the site.
+        next if path == "." && child == "baby"
         full_path = File.join(path, child)
         if File.directory?(full_path)
           write_index_page(full_path)
